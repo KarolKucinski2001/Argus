@@ -98,6 +98,13 @@ builder.Services
         {
             options.TokenValidationParameters.IssuerValidator = (issuer, token, _) => EntraIssuerValidator.ValidateAnyTenant(issuer, token);
         }
+        // Without id_token_hint (SaveTokens is off) Entra needs client_id to honour
+        // post_logout_redirect_uri; otherwise users stay on Microsoft's signed-out page.
+        options.Events.OnRedirectToIdentityProviderForSignOut = context =>
+        {
+            context.ProtocolMessage.ClientId = context.Options.ClientId;
+            return Task.CompletedTask;
+        };
         options.Events.OnAccessDenied = context =>
         {
             context.HandleResponse();

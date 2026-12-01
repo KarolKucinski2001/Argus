@@ -67,6 +67,29 @@ public sealed class AuthenticationContractTests
         Assert.Contains("Entra:Authority", exception.ToString());
     }
 
+    [Fact]
+    public async Task Sign_out_request_to_entra_carries_client_id_so_user_returns_to_argus()
+    {
+        await using var factory = new RealSchemeFactory();
+        var options = factory.Services
+            .GetRequiredService<IOptionsMonitor<Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions>>()
+            .Get(Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectDefaults.AuthenticationScheme);
+        var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = factory.Services };
+        var scheme = new AuthenticationScheme(
+            Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectDefaults.AuthenticationScheme,
+            null,
+            typeof(Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectHandler));
+        var context = new Microsoft.AspNetCore.Authentication.OpenIdConnect.RedirectContext(
+            httpContext, scheme, options, new AuthenticationProperties())
+        {
+            ProtocolMessage = new Microsoft.IdentityModel.Protocols.OpenIdConnect.OpenIdConnectMessage()
+        };
+
+        await options.Events.RedirectToIdentityProviderForSignOut(context);
+
+        Assert.Equal("test-client", context.ProtocolMessage.ClientId);
+    }
+
     private sealed record CurrentUserResponse(string SubjectId, string? DisplayName, string? Email);
 
     private sealed record ProblemDetailsResponse(int? Status, string? Title);

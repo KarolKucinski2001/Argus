@@ -40,7 +40,11 @@ does not create or update a local profile. `/account` also explicitly starts
 the provider challenge when no local session exists.
 
 The account logout action at `/account/signout` signs out both the Argus cookie
-and the Entra provider session, then returns to `/`. A local return path may be
+and the Entra provider session, then returns to `/`. To come back from
+Microsoft's logout page, the logout request carries `client_id` and the
+`/signout-callback-oidc` URI must be registered as a Web redirect URI next to
+`/signin-oidc`; otherwise the user stays on Microsoft's "signed out" page.
+A local return path may be
 provided for browser navigation, but external absolute URLs and protocol-relative
 URLs are rejected and replaced with the safe default. Do not use return paths
 from untrusted provider or client data without this local-path validation.
@@ -83,6 +87,7 @@ this exact redirect URI:
 
 ```text
 https://localhost:7219/signin-oidc
+https://localhost:7219/signout-callback-oidc
 ```
 
 Use the HTTPS launch profile. The HTTP profile is useful for diagnostics, but
@@ -164,10 +169,11 @@ For the default App Service hostname, register:
 
 ```text
 https://<app-service-hostname>/signin-oidc
+https://<app-service-hostname>/signout-callback-oidc
 ```
 
 For a custom domain, register the exact public HTTPS origin plus
-`/signin-oidc`. The existing deployment workflow builds and publishes
+`/signin-oidc` and `/signout-callback-oidc`. The existing deployment workflow builds and publishes
 `.bootstrap-scaffold.csproj` and deploys the package; it does not provision
 Entra settings or require a live tenant in CI.
 
