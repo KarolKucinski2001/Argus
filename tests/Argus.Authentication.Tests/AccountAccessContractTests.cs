@@ -272,10 +272,7 @@ public sealed class AccountAccessContractTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/", response.Headers.Location?.ToString());
         Assert.Equal(
-            [
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                OpenIdConnectDefaults.AuthenticationScheme
-            ],
+            [CookieAuthenticationDefaults.AuthenticationScheme],
             TestAuthenticationService.LastSignOutSchemes);
         Assert.Equal("/", TestAuthenticationService.LastSignOutRedirectUri);
     }
