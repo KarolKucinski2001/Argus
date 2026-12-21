@@ -271,7 +271,6 @@ internal sealed class UnauthenticatedWatchlistFactory : WebApplicationFactory<Pr
         TestEntraConfiguration.Apply(builder);
         builder.ConfigureServices(services =>
         {
-            TestAuthenticationService.Reset();
             services.Replace(
                 ServiceDescriptor.Singleton<IAuthenticationService, TestAuthenticationService>());
             services.RemoveAll<IWatchlistStore>();

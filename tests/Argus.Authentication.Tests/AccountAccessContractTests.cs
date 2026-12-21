@@ -121,8 +121,8 @@ public sealed class AccountAccessContractTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.DoesNotContain("evil.example", response.Headers.Location?.ToString());
         Assert.Contains("test.invalid", response.Headers.Location?.ToString());
-        Assert.Equal(OpenIdConnectDefaults.AuthenticationScheme, TestAuthenticationService.LastChallengeScheme);
-        Assert.Equal("/account", TestAuthenticationService.LastChallengeRedirectUri);
+        Assert.Equal(OpenIdConnectDefaults.AuthenticationScheme, Recorder(factory).LastChallengeScheme);
+        Assert.Equal("/account", Recorder(factory).LastChallengeRedirectUri);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class AccountAccessContractTests
             "/account/signin?returnUrl=%2Faccount%3Ftab%3Dprofile");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/account?tab=profile", TestAuthenticationService.LastChallengeRedirectUri);
+        Assert.Equal("/account?tab=profile", Recorder(factory).LastChallengeRedirectUri);
     }
 
     [Fact]
@@ -273,8 +273,8 @@ public sealed class AccountAccessContractTests
         Assert.Equal("/", response.Headers.Location?.ToString());
         Assert.Equal(
             [CookieAuthenticationDefaults.AuthenticationScheme],
-            TestAuthenticationService.LastSignOutSchemes);
-        Assert.Equal("/", TestAuthenticationService.LastSignOutRedirectUri);
+            Recorder(factory).LastSignOutSchemes);
+        Assert.Equal("/", Recorder(factory).LastSignOutRedirectUri);
     }
 
     [Fact]
@@ -291,8 +291,11 @@ public sealed class AccountAccessContractTests
             "/account/signout?returnUrl=%2Faccount%3Ftab%3Dprofile");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/account?tab=profile", TestAuthenticationService.LastSignOutRedirectUri);
+        Assert.Equal("/account?tab=profile", Recorder(factory).LastSignOutRedirectUri);
     }
+
+    private static TestAuthenticationService Recorder(WebApplicationFactory<Program> factory)
+        => (TestAuthenticationService)factory.Services.GetRequiredService<IAuthenticationService>();
 
     private sealed class AccountAccessFactory : WebApplicationFactory<Program>
     {
@@ -302,7 +305,6 @@ public sealed class AccountAccessContractTests
             TestEntraConfiguration.Apply(builder);
             builder.ConfigureServices(services =>
             {
-                TestAuthenticationService.Reset();
                 services.Replace(ServiceDescriptor.Singleton<IAuthenticationService, TestAuthenticationService>());
             });
         }
@@ -341,8 +343,7 @@ public sealed class AccountAccessContractTests
 
 }
 
-// TestAuthenticationService records calls in static state, so classes that
-// use it must not run in parallel with each other.
+// Test classes sharing this collection run sequentially.
 [CollectionDefinition(Name)]
 public sealed class TestAuthenticationServiceCollection
 {
@@ -351,18 +352,11 @@ public sealed class TestAuthenticationServiceCollection
 
 internal sealed class TestAuthenticationService : IAuthenticationService
 {
-    public static string? LastChallengeScheme { get; private set; }
-    public static string? LastChallengeRedirectUri { get; private set; }
-    public static List<string?> LastSignOutSchemes { get; } = [];
-    public static string? LastSignOutRedirectUri { get; private set; }
+    public string? LastChallengeScheme { get; private set; }
+    public string? LastChallengeRedirectUri { get; private set; }
+    public List<string?> LastSignOutSchemes { get; } = [];
+    public string? LastSignOutRedirectUri { get; private set; }
 
-    public static void Reset()
-    {
-        LastChallengeScheme = null;
-        LastChallengeRedirectUri = null;
-        LastSignOutSchemes.Clear();
-        LastSignOutRedirectUri = null;
-    }
 
     public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme)
         => Task.FromResult(AuthenticateResult.NoResult());

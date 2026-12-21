@@ -1260,7 +1260,6 @@ internal sealed class UnauthenticatedAnalysisFactory : WebApplicationFactory<Pro
         TestEntraConfiguration.Apply(builder);
         builder.ConfigureServices(services =>
         {
-            TestAuthenticationService.Reset();
             services.Replace(ServiceDescriptor.Singleton<IAuthenticationService, TestAuthenticationService>());
         });
     }
